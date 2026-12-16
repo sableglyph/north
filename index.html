@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>North</title>
+<style>
+  :root { color-scheme: light dark; }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; min-height: 100vh; display: grid; place-items: center;
+    padding: 6vw; font: 16px/1.7 -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+    background: #fafaf8; color: #1c1c1a;
+  }
+  @media (prefers-color-scheme: dark) {
+    body { background: #131313; color: #ececea; }
+    a { color: #9ec7ff; }
+  }
+  main { width: 100%; max-width: 34rem; }
+  h1 { margin: 0 0 .4em; font-size: clamp(2rem, 6vw, 2.75rem); letter-spacing: -.02em; }
+  p.lead { margin: 0 0 2.2em; color: #6b6b66; }
+  ul { list-style: none; margin: 0; padding: 0; display: grid; gap: .15em; }
+  li a {
+    display: flex; justify-content: space-between; align-items: baseline;
+    padding: .75em 0; text-decoration: none; color: inherit;
+    border-bottom: 1px solid rgba(128,128,128,.22);
+  }
+  li a:hover { border-bottom-color: currentColor; }
+  li a span.note { font-size: .85em; color: #8a8a84; }
+  footer { margin-top: 3em; font-size: .8em; color: #8a8a84; }
+</style>
+</head>
+<body>
+<main>
+  <h1>North</h1>
+  <p class="lead">一个人的小站，慢慢长。</p>
+
+  <ul>
+    <li><a href="#">关于 <span class="note">待写</span></a></li>
+    <li><a href="#">笔记 <span class="note">待写</span></a></li>
+    <li><a href="#">作品 <span class="note">待写</span></a></li>
+    <li><a href="#">联系 <span class="note">待写</span></a></li>
+  </ul>
+
+  <footer>north-fcsuud.loc.cc</footer>
+</main>
+</body>
+</html>
