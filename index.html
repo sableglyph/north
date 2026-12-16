@@ -2,47 +2,213 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>North</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>12.25</title>
 <style>
-  :root { color-scheme: light dark; }
-  * { box-sizing: border-box; }
-  body {
-    margin: 0; min-height: 100vh; display: grid; place-items: center;
-    padding: 6vw; font: 16px/1.7 -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
-    background: #fafaf8; color: #1c1c1a;
+  :root{
+    --ivory:#f0e9d8;
+    color-scheme: dark;
   }
-  @media (prefers-color-scheme: dark) {
-    body { background: #131313; color: #ececea; }
-    a { color: #9ec7ff; }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0;background:#050706;color:var(--ivory);
+    font-family:"Iowan Old Style","Palatino Linotype",Palatino,"Songti SC","Noto Serif CJK SC",serif;
+    overflow:hidden;
   }
-  main { width: 100%; max-width: 34rem; }
-  h1 { margin: 0 0 .4em; font-size: clamp(2rem, 6vw, 2.75rem); letter-spacing: -.02em; }
-  p.lead { margin: 0 0 2.2em; color: #6b6b66; }
-  ul { list-style: none; margin: 0; padding: 0; display: grid; gap: .15em; }
-  li a {
-    display: flex; justify-content: space-between; align-items: baseline;
-    padding: .75em 0; text-decoration: none; color: inherit;
-    border-bottom: 1px solid rgba(128,128,128,.22);
+  canvas{display:block;width:100%;height:100%}
+  .date{
+    position:fixed;left:clamp(18px,4vw,44px);bottom:clamp(16px,4vh,40px);
+    font-size:clamp(12px,1.15vw,15px);letter-spacing:.22em;color:rgba(240,233,216,.45);
+    user-select:none;
   }
-  li a:hover { border-bottom-color: currentColor; }
-  li a span.note { font-size: .85em; color: #8a8a84; }
-  footer { margin-top: 3em; font-size: .8em; color: #8a8a84; }
+  .hint{
+    position:fixed;right:clamp(18px,4vw,44px);bottom:clamp(16px,4vh,40px);
+    font-size:clamp(11px,1vw,13px);letter-spacing:.14em;color:rgba(147,169,143,.38);
+    user-select:none;transition:opacity .8s ease;
+  }
+  @media (prefers-reduced-motion: reduce){ .hint{opacity:0} }
+  @media (max-width:520px){ .hint{display:none} }
 </style>
 </head>
 <body>
-<main>
-  <h1>North</h1>
-  <p class="lead">一个人的小站，慢慢长。</p>
+<canvas id="sky" aria-label="一棵由光点组成的圣诞树"></canvas>
+<div class="date">12 · 25</div>
+<div class="hint">移动指针</div>
 
-  <ul>
-    <li><a href="#">关于 <span class="note">待写</span></a></li>
-    <li><a href="#">笔记 <span class="note">待写</span></a></li>
-    <li><a href="#">作品 <span class="note">待写</span></a></li>
-    <li><a href="#">联系 <span class="note">待写</span></a></li>
-  </ul>
+<script>
+(() => {
+  const canvas = document.getElementById('sky');
+  const ctx = canvas.getContext('2d', { alpha: false });
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  <footer>north-fcsuud.loc.cc</footer>
-</main>
+  const IVORY = [240, 233, 216];
+  const BRASS = [214, 176, 96];
+  const SAGE  = [150, 172, 146];
+
+  let W = 0, H = 0, dpr = 1;
+  let points = [], starY = 0, baseY = 0, treeH = 0;
+  let px = 0, py = 0, tx = 0, ty = 0;
+
+  const rand = (a, b) => a + Math.random() * (b - a);
+
+  function build() {
+    points = [];
+    baseY = H * 0.86;
+    treeH = Math.min(H * 0.66, W * 1.05);
+    const topY = baseY - treeH;
+    const maxHalf = Math.min(W * 0.30, treeH * 0.42);
+
+    // 四层冷杉：层与层之间宽度跳变，轮廓才有"台阶"
+    const tiers = [
+      { a: 0.00, b: 0.32, w: 0.33 },
+      { a: 0.24, b: 0.58, w: 0.62 },
+      { a: 0.50, b: 0.80, w: 0.85 },
+      { a: 0.72, b: 1.00, w: 1.00 }
+    ];
+
+    tiers.forEach(tier => {
+      const y0 = topY + treeH * tier.a;
+      const y1 = topY + treeH * tier.b;
+      const half = maxHalf * tier.w;
+      const count = 175;
+
+      for (let i = 0; i < count; i++) {
+        const k = Math.pow(Math.random(), 0.65);      // 沿高度分布
+        const y = y0 + (y1 - y0) * k;
+        const spread = half * Math.pow(k, 0.78);       // 锥形张开
+        const edgeBias = Math.pow(Math.random(), 0.38);
+        const r = spread * edgeBias;
+        const side = Math.random() < 0.5 ? -1 : 1;
+        const x = side * r;
+        const edge = spread > 1 ? r / spread : 0;
+
+        let c = IVORY, size = rand(0.8, 1.7), alpha = rand(0.16, 0.5) + edge * 0.28;
+        if (Math.random() < 0.11) { c = BRASS; size = rand(1.0, 2.1); alpha = rand(0.45, 0.9); }
+        else if (Math.random() < 0.15) { c = SAGE; alpha = Math.max(0.12, alpha * 0.7); }
+
+        points.push({ x, y, size, alpha, c, edge, phase: Math.random() * 6.283, drift: rand(0.16, 0.4) });
+      }
+
+      // 每层底缘加几颗更亮的枝端
+      const tips = Math.round(10 * tier.w) + 4;
+      for (let i = 0; i < tips; i++) {
+        const u = (i + 0.5) / tips;
+        const side = i % 2 === 0 ? -1 : 1;
+        const x = side * half * (0.72 + Math.random() * 0.26);
+        points.push({
+          x, y: y1 - Math.random() * 4,
+          size: rand(1.1, 2.0), alpha: rand(0.55, 0.95),
+          c: Math.random() < 0.35 ? BRASS : IVORY, edge: 1,
+          phase: Math.random() * 6.283, drift: rand(0.2, 0.45)
+        });
+      }
+    });
+
+    // 树干
+    for (let i = 0; i < 30; i++) {
+      const t = i / 30;
+      points.push({
+        x: rand(-2.2, 2.2), y: baseY + t * (H * 0.075),
+        size: rand(0.8, 1.5), alpha: rand(0.08, 0.2) * (1 - t * 0.5),
+        c: [128, 104, 70], edge: 0, phase: Math.random() * 6.283, drift: 0.15
+      });
+    }
+
+    starY = topY - Math.min(W, H) * 0.045;
+  }
+
+  function resize() {
+    dpr = Math.min(devicePixelRatio || 1, 2);
+    W = innerWidth; H = innerHeight;
+    canvas.width = Math.floor(W * dpr);
+    canvas.height = Math.floor(H * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    build();
+    if (reduce) draw(0, true);
+  }
+
+  function drawStar(cx, scale, glow) {
+    const r = Math.min(W, H) * 0.010 * scale;
+    ctx.save();
+    ctx.translate(cx, starY);
+
+    const g = ctx.createRadialGradient(0, 0, 0, 0, 0, r * 11);
+    g.addColorStop(0, `rgba(247,228,178,${0.34 * glow})`);
+    g.addColorStop(0.30, `rgba(247,228,178,${0.10 * glow})`);
+    g.addColorStop(1, 'rgba(247,228,178,0)');
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.arc(0, 0, r * 11, 0, Math.PI * 2); ctx.fill();
+
+    // 十字为主的星芒，四道斜向更短更淡
+    ctx.lineCap = 'round';
+    for (let i = 0; i < 8; i++) {
+      const a = (Math.PI / 4) * i;
+      const main = i % 2 === 0;
+      const len = main ? r * 3.0 : r * 1.35;
+      ctx.strokeStyle = `rgba(250,232,186,${(main ? 0.85 : 0.34) * glow})`;
+      ctx.lineWidth = main ? 1.15 : 0.7;
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(Math.cos(a) * len, Math.sin(a) * len);
+      ctx.stroke();
+    }
+
+    ctx.fillStyle = `rgba(253,242,213,${0.95 * glow})`;
+    ctx.beginPath(); ctx.arc(0, 0, r * 0.42, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+  }
+
+  function draw(time, still) {
+    ctx.fillStyle = '#050706';
+    ctx.fillRect(0, 0, W, H);
+
+    const cx = W / 2 + px;
+    const cyBase = H * 0.52 + py;
+
+    // 树后的微光
+    const halo = ctx.createRadialGradient(cx, cyBase, 0, cx, cyBase, treeH * 0.72);
+    halo.addColorStop(0, 'rgba(64,96,66,.20)');
+    halo.addColorStop(0.55, 'rgba(40,62,44,.09)');
+    halo.addColorStop(1, 'rgba(5,7,6,0)');
+    ctx.fillStyle = halo;
+    ctx.fillRect(0, 0, W, H);
+
+    for (const p of points) {
+      const sway = still ? 0 : Math.sin(time * p.drift + p.phase) * (1.1 + p.edge * 2.2);
+      const breathe = still ? 1 : 0.74 + 0.26 * Math.sin(time * 0.85 + p.phase);
+      const x = cx + p.x + sway;
+      const y = cyBase + (p.y - H * 0.52);
+      const a = Math.max(0, Math.min(1, p.alpha * breathe));
+      ctx.fillStyle = `rgba(${p.c[0]},${p.c[1]},${p.c[2]},${a.toFixed(3)})`;
+      ctx.beginPath();
+      ctx.arc(x, y, p.size, 0, 6.2832);
+      ctx.fill();
+    }
+
+    drawStar(cx, still ? 1 : 0.94 + 0.06 * Math.sin(time * 1.5), still ? 1 : 0.82 + 0.18 * Math.sin(time * 1.1 + 0.6));
+  }
+
+  const t0 = performance.now();
+  function frame(now) {
+    const time = (now - t0) / 1000;
+    px += (tx - px) * 0.055;
+    py += (ty - py) * 0.055;
+    draw(time, false);
+    requestAnimationFrame(frame);
+  }
+
+  addEventListener('resize', resize);
+  addEventListener('pointermove', e => {
+    tx = (e.clientX / W - 0.5) * 30;
+    ty = (e.clientY / H - 0.5) * 18;
+    const hint = document.querySelector('.hint');
+    if (hint) hint.style.opacity = 0;
+  }, { passive: true });
+
+  resize();
+  if (!reduce) requestAnimationFrame(frame);
+})();
+</script>
 </body>
 </html>
